@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   RotateCcw,
+  Play,
   Sparkles,
 } from 'lucide-react';
 import ExplodedLabels from '../components/ExplodedLabels.jsx';
@@ -38,8 +39,8 @@ const DrinkScene = lazy(() => import('../three/DrinkScene.jsx'));
 const LABELS_BY_STEP = [[], ['milk'], ['strawberry', 'matcha', 'puree'], ['ice'], ['cream']];
 
 const VIEW_MODES = [
-  { label: 'Exploded', value: false },
-  { label: 'Layered', value: true },
+  { label: 'Live', value: false },
+  { label: 'Finished', value: true },
 ];
 
 const GLASS_GLYPHS = {
@@ -92,6 +93,7 @@ export default function Customize() {
   const [searchParams] = useSearchParams();
   const [recipe, setRecipe] = useState(() => readInitialRecipe(searchParams));
   const [openStep, setOpenStep] = useState(() => pickOpenStep(readInitialRecipe(searchParams)));
+  const [replay, setReplay] = useState(0);
   const [layered, setLayered] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -100,6 +102,8 @@ export default function Customize() {
   const [scratchOpen, setScratchOpen] = useState(false);
   const [rewardClaimed, setRewardClaimed] = useState(false);
   const advanceTimer = useRef(null);
+  const preview = useRef(null);
+  const advancing = useRef(false);
 
   useEffect(
     () => () => {
@@ -114,10 +118,8 @@ export default function Customize() {
     .filter(Boolean);
   const summary = [...recipeSummary(recipe), ...toppingLabels].join(' · ');
   const ready = Boolean(recipe.glass && recipe.category && recipe.flavor && recipe.ice);
-  const visibleLabels = !layered && openStep != null
-    ? (LABELS_BY_STEP[openStep] ?? []).filter(id =>
-        !recipe.category || (id === 'ice' && !recipe.ice) || (id === 'cream' && !recipe.toppings.includes('cream')))
-    : [];
+  const visibleLabels = !recipe.category && !recipe.flavor && !recipe.ice && !recipe.toppings.length && !layered
+    ? LABELS_BY_STEP[openStep] ?? [] : [];
   const canReset = Boolean(
     recipe.category ||
       recipe.flavor ||
@@ -129,7 +131,10 @@ export default function Customize() {
 
   const goNext = (step) => {
     window.clearTimeout(advanceTimer.current);
-    advanceTimer.current = window.setTimeout(() => setOpenStep(step), 240);
+    advanceTimer.current = window.setTimeout(() => {
+      advancing.current = true;
+      setOpenStep(step);
+    }, 240);
   };
 
   const selectGlass = (id) => {
@@ -168,6 +173,7 @@ export default function Customize() {
 
   const toggleStep = (index) => {
     if (confirmed) return;
+    advancing.current = false;
     window.clearTimeout(advanceTimer.current);
     setOpenStep((current) => (current === index ? null : index));
   };
@@ -224,6 +230,7 @@ export default function Customize() {
 
   const handleReset = () => {
     window.clearTimeout(advanceTimer.current);
+    advancing.current = false;
     setRecipe({ glass: 'tumbler', category: null, flavor: null, ice: null, toppings: [] });
     setOpenStep(1);
     setLayered(false);
@@ -539,7 +546,7 @@ export default function Customize() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-cream pb-20 pt-28 text-espresso sm:pt-32 lg:pb-24 lg:pt-32">
+      <section className="relative isolate overflow-clip bg-cream pb-20 pt-28 text-espresso sm:pt-32 lg:pb-24 lg:pt-32">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute -left-32 top-10 h-[30rem] w-[30rem] rounded-full bg-berry-100/70 blur-[130px]" />
           <div className="absolute -right-24 top-1/3 h-[28rem] w-[28rem] rounded-full bg-moss-100/80 blur-[130px]" />
@@ -561,20 +568,20 @@ export default function Customize() {
           </div>
 
           <div className="mt-8 grid gap-6 lg:mt-10 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-start lg:gap-8">
-            <div className="lg:sticky lg:top-24">
+            <div ref={preview} className="sticky top-20 z-20 self-start lg:top-24">
               <div className="relative overflow-hidden rounded-[2.25rem] border border-espresso/10 bg-gradient-to-b from-cream-50 via-cream-100 to-[#E8DCC9] shadow-card">
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0">
                   <div className="absolute left-1/2 top-[42%] h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(158,42,69,0.14),rgba(46,61,43,0.1)_45%,transparent_70%)]" />
                   <div className="noise-overlay absolute inset-0" />
                 </div>
 
-                <div className="relative flex flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-6">
+                <div className="relative flex items-center justify-between gap-1 px-3 pt-2 lg:px-6 lg:pt-5">
                   <span className="inline-flex items-center gap-2 rounded-full border border-espresso/10 bg-white/60 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-espresso/70 backdrop-blur">
                     <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-berry opacity-60" />
                       <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-berry" />
                     </span>
-                    Live 3D preview
+                    3D <span className="hidden min-[380px]:inline">preview</span>
                   </span>
 
                   <div
@@ -603,10 +610,11 @@ export default function Customize() {
                   </div>
                 </div>
 
-                <div className="relative mx-auto aspect-[10/10] w-full max-w-[540px] sm:aspect-[10/11] lg:aspect-square">
+                <div className="relative mx-auto aspect-square w-full max-w-[min(100%,31svh)] lg:max-w-[min(540px,62svh)]">
                   <Suspense fallback={<SceneFallback />}>
                     <DrinkScene
                       variant="customizer"
+                      replay={replay}
                       recipe={recipe}
                       layered={layered}
                       className="absolute inset-0"
@@ -615,7 +623,7 @@ export default function Customize() {
                   <ExplodedLabels visible={visibleLabels} />
                 </div>
 
-                <div className="relative flex flex-wrap items-center justify-between gap-3 border-t border-espresso/10 px-5 py-4 sm:px-6">
+                <div className="relative flex flex-wrap items-center justify-between gap-3 border-t border-espresso/10 px-3 py-2 lg:px-6 lg:py-4">
                   <div className="min-w-0 flex-1">
                     <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-espresso/45">
                       Your pour
@@ -628,6 +636,15 @@ export default function Customize() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
+                    {recipe.category && (
+                      <button
+                        type="button"
+                        onClick={() => { setLayered(false); setReplay(n => n + 1); }}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-espresso px-3 text-xs font-semibold text-cream motion-reduce:hidden"
+                      >
+                        <Play size={13} aria-hidden="true" /> Replay
+                      </button>
+                    )}
                     {canReset ? (
                       <button
                         type="button"
@@ -648,8 +665,8 @@ export default function Customize() {
 
               <p className="mt-3 hidden px-1 text-[11px] leading-relaxed text-espresso/40 lg:block">
                 {layered
-                  ? 'Layered view hides the floating extras so you can judge the final cup.'
-                  : 'Select an ingredient to drop it into the glass.'}
+                  ? 'Finished shows the complete drink instantly.'
+                  : 'Choose ingredients to watch them drop in. Replay shows the whole pour.'}
               </p>
             </div>
 
@@ -725,6 +742,17 @@ export default function Customize() {
                             animate={{ height: 'auto', opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
                             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                            onAnimationComplete={(target) => {
+                              if (!advancing.current || target.opacity !== 1 || !preview.current) return;
+                              advancing.current = false;
+                              if (window.innerWidth >= 1024) return;
+                              const button = document.getElementById(buttonId);
+                              const top = button.getBoundingClientRect().top;
+                              const belowPreview = preview.current.getBoundingClientRect().bottom + 12;
+                              if (top < belowPreview || top > window.innerHeight - 150) {
+                                window.scrollBy({ top: top - belowPreview, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+                              }
+                            }}
                             className="overflow-hidden"
                           >
                             <div className="px-5 pb-6 sm:px-6">{renderOptions(index)}</div>

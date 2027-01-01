@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+import { CatmullRomCurve3, Vector2, Vector3, Object3D } from 'three';
 import { RoundedBox } from '@react-three/drei';
 
 const leafMaterial = { color: '#4E6647', roughness: 0.55 };
@@ -32,50 +34,45 @@ export function MatchaMound(props) {
   );
 }
 
+const berryProfile = Array.from({ length: 37 }, (_, i) => {
+  const t = i / 36;
+  return new Vector2(.246 * Math.sin(Math.PI * t) * (.62 + .64 * t), -.32 + .57 * (.5 - .5 * Math.cos(Math.PI * t)));
+});
+
 export function Strawberry(props) {
+  const seeds = useRef();
+  useLayoutEffect(() => {
+    const point = new Object3D();
+    for (let i = 0; i < seeds.current.count; i++) {
+      const y = -.29 + .51 * i / seeds.current.count;
+      const section = berryProfile.findIndex(p => p.y >= y);
+      const a = berryProfile[section - 1], b = berryProfile[section];
+      const r = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y);
+      point.position.set(r * Math.sin(i * 2.4), y, r * Math.cos(i * 2.4));
+      point.scale.set(.007, .014, .007);
+      point.rotation.set(.1, i * 2.4, .24 * Math.sin(i));
+      point.updateMatrix();
+      seeds.current.setMatrixAt(i, point.matrix);
+    }
+    seeds.current.instanceMatrix.needsUpdate = true;
+  }, []);
   return (
     <group {...props}>
-      <mesh scale={[1, 1.12, 1]} position={[0, -0.02, 0]}>
-        <sphereGeometry args={[0.25, 32, 24]} />
-        <meshPhysicalMaterial
-          color="#c22847"
-          roughness={0.34}
-          clearcoat={0.85}
-          clearcoatRoughness={0.15}
-          sheen={0.6}
-          sheenColor="#ff9fb2"
-          transmission={0.1}
-          thickness={0.5}
-          ior={1.4}
-        />
+      <mesh>
+        <latheGeometry args={[berryProfile, 48]} />
+        <meshStandardMaterial color="#bc0a1a" roughness={.37} envMapIntensity={.11} />
       </mesh>
-      <mesh position={[0, -0.29, 0]} rotation={[Math.PI, 0, 0]}>
-        <coneGeometry args={[0.2, 0.3, 24]} />
-        <meshPhysicalMaterial color="#a81c3b" roughness={0.4} clearcoat={0.6} clearcoatRoughness={0.2} />
-      </mesh>
-      {[
-        [0.0, 0.27, 0, 0.0, 0.35],
-        [0.1, 0.24, 0.05, 0.55, -0.35],
-        [-0.11, 0.24, -0.03, -0.6, 0.3],
-        [0.02, 0.24, -0.1, 0.35, 2.6],
-      ].map(([x, y, z, tz, tx], index) => (
-        <mesh key={index} position={[x, y, z]} rotation={[tx, 0, tz]}>
-          <coneGeometry args={[0.06, 0.2, 8]} />
-          <meshPhysicalMaterial {...leafMaterial} roughness={0.6} clearcoat={0.2} clearcoatRoughness={0.5} />
-        </mesh>
-      ))}
-      {[
-        [0.14, 0.02, 0.18],
-        [-0.15, 0.05, 0.16],
-        [0.02, 0.16, 0.2],
-        [0.19, -0.1, 0.1],
-        [-0.17, -0.12, 0.09],
-        [0.02, -0.2, 0.16],
-      ].map(([x, y, z], index) => (
-        <mesh key={index} position={[x, y, z]}>
-          <sphereGeometry args={[0.016, 8, 8]} />
-          <meshPhysicalMaterial color="#f7e3b6" roughness={0.6} clearcoat={0.5} clearcoatRoughness={0.3} />
-        </mesh>
+      <instancedMesh ref={seeds} args={[null, null, 90]}>
+        <sphereGeometry args={[1, 7, 6]} />
+        <meshStandardMaterial color="#efb360" roughness={.67} envMapIntensity={.1} />
+      </instancedMesh>
+      {Array.from({ length: 7 }, (_, i) => (
+        <group key={i} rotation-y={i * Math.PI * 2 / 7}>
+          <mesh position={[0, .226, .086]} rotation-x={.31 + .24 * Math.sin(i)} scale={[.054, .013, .13]}>
+            <sphereGeometry args={[1, 12, 8]} />
+            <meshStandardMaterial color="#366122" envMapIntensity={.16} />
+          </mesh>
+        </group>
       ))}
     </group>
   );
@@ -317,10 +314,9 @@ export function CocoaPuff(props) {
 // Ice Cube - premium with transmission
 export function IceCube(props) {
   return (
-    <mesh {...props}>
-      <boxGeometry args={[0.34, 0.34, 0.34]} />
+    <RoundedBox {...props} args={[.34,.34,.34]} radius={.045} smoothness={2}>
       <meshPhysicalMaterial
-        color="#eefaff"
+        color="#a2c3cd"
         roughness={0.05}
         metalness={0.01}
         clearcoat={1}
@@ -328,10 +324,10 @@ export function IceCube(props) {
         transparent opacity={0.48} depthWrite={false}
         thickness={1.2}
         ior={1.31}
-        envMapIntensity={1.5}
+        envMapIntensity={.15}
         side={2}
       />
-    </mesh>
+    </RoundedBox>
   );
 }
 
@@ -414,22 +410,24 @@ export function PureeRibbon({ color = '#9E2A45', ...props }) {
   );
 }
 
+export const creamSpiral = new CatmullRomCurve3(Array.from({ length: 96 }, (_, i) => {
+  const t = i / 95;
+  const angle = t * 5.7 * Math.PI;
+  const radius = .355 * (1 - t);
+  return new Vector3(radius * Math.sin(angle), .39 * t + .06 * t ** 12, -radius * Math.cos(angle));
+}));
+
 export function CreamFoam(props) {
-  const puffs = [
-    [0, 0, 0, 0.26],
-    [0.2, 0.07, 0.06, 0.18],
-    [-0.2, 0.05, -0.05, 0.17],
-    [0.02, 0.21, 0, 0.17],
-    [-0.06, 0.3, 0.04, 0.1],
-  ];
   return (
     <group {...props}>
-      {puffs.map(([x, y, z, r], index) => (
-        <mesh key={index} position={[x, y, z]} scale={[1, 0.95, 1]}>
-          <sphereGeometry args={[r, 28, 20]} />
-          <meshPhysicalMaterial color="#fff8ec" roughness={0.45} clearcoat={0.5} clearcoatRoughness={0.25} sheen={0.5} sheenColor="#ffffff" transmission={0.05} thickness={0.3} ior={1.33} />
-        </mesh>
-      ))}
+      <mesh>
+        <tubeGeometry args={[creamSpiral, 128, .104, 14, false]} />
+        <meshStandardMaterial color="#f7dfb8" roughness={.72} envMapIntensity={.08} />
+      </mesh>
+      <mesh position={[0, .45, 0]}>
+        <sphereGeometry args={[.104, 20, 14]} />
+        <meshStandardMaterial color="#f7dfb8" roughness={.72} envMapIntensity={.08} />
+      </mesh>
     </group>
   );
 }

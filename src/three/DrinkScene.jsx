@@ -1,3 +1,5 @@
+import { Assembly, usePour } from './DrinkAssembly.jsx';
+import { fallTime, fillFraction, fillTime } from './pourMotion.js';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, Text } from '@react-three/drei';
@@ -14,7 +16,7 @@ import {
   CocoaPuff,
   IceCube,
 } from './ingredients.jsx';
-import { flavorColor, iceById, liquidPalette, categoryTheme, categoryLiquidLayers } from '../lib/drinks.js';
+import { flavorColor, liquidPalette } from '../lib/drinks.js';
 
 const FLOOR_Y = -2.0;
 const BASE_Y = -1.83;
@@ -105,139 +107,51 @@ const HERO_INGREDIENTS = [
   { type: 'matcha', position: [-1.8, -0.5, -0.8], rotation: [0.5, 0.2, -0.4], scale: 0.85, speed: 0.15, dropTrigger: 0.85 },
 ];
 
-// Enhanced liquid shader with layered bands
+// Use physical height, independent of the number of segments in each glass.
 const LIQUID_VERTEX = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec3 vWorldPos;
-
-  void main() {
-    vUv = uv;
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPosition.xyz);
-    vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
-    gl_Position = projectionMatrix * mvPosition;
+  varying vec3 localPoint, viewNormal, eye;
+  void main(){
+    localPoint = position;
+    vec4 p = modelViewMatrix * vec4(position, 1.);
+    viewNormal = normalMatrix * normal;
+    eye = -p.xyz;
+    gl_Position = projectionMatrix * p;
   }
 `;
 
 const LIQUID_FRAGMENT = /* glsl */ `
-  uniform vec3 uTop;
-  uniform vec3 uBottom;
-  uniform vec3 uGlow;
-  uniform float uTime;
-  uniform float uOpacity;
-  uniform float uCategory;
-  uniform vec3 uLayer1Color;
-  uniform float uLayer1Height;
-  uniform vec3 uLayer2Color;
-  uniform float uLayer2Height;
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec3 vWorldPos;
-
-  vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-  vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-  vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
-  vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
-
-  float snoise(vec3 v) {
-    const vec2 C = vec2(1.0/6.0, 1.0/3.0);
-    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
-    vec3 i  = floor(v + dot(v, C.yyy));
-    vec3 x0 = v - i + dot(i, C.xxx);
-    vec3 g = step(x0.yzx, x0.xyz);
-    vec3 l = 1.0 - g;
-    vec3 i1 = min(g.xyz, l.zxy);
-    vec3 i2 = max(g.xyz, l.zxy);
-    vec3 x1 = x0 - i1 + C.xxx;
-    vec3 x2 = x0 - i2 + C.yyy;
-    vec3 x3 = x0 - D.yyy;
-    i = mod289(i);
-    vec4 p = permute(permute(permute(i.z + vec4(0.0, i1.z, i2.z, 1.0)) + i.y + vec4(0.0, i1.y, i2.y, 1.0)) + i.x + vec4(0.0, i1.x, i2.x, 1.0));
-    float n_ = 1.0/7.0;
-    vec3  ns = n_ * D.wyz - D.xzx;
-    vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
-    vec4 x_ = floor(j * ns.z);
-    vec4 y_ = floor(j - 7.0 * x_);
-    vec4 x = x_ * ns.x + ns.yyyy;
-    vec4 y = y_ * ns.x + ns.yyyy;
-    vec4 h = 1.0 - abs(x) - abs(y);
-    vec4 b0 = vec4(x.xy, y.xy);
-    vec4 b1 = vec4(x.zw, y.zw);
-    vec4 s0 = floor(b0)*2.0 + 1.0;
-    vec4 s1 = floor(b1)*2.0 + 1.0;
-    vec4 sh = -step(h, vec4(0.0));
-    vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
-    vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
-    vec3 p0 = vec3(a0.xy, h.x);
-    vec3 p1 = vec3(a0.zw, h.y);
-    vec3 p2 = vec3(a1.xy, h.z);
-    vec3 p3 = vec3(a1.zw, h.w);
-    vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
-    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
-    vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
-    m = m * m;
-    return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+  varying vec3 localPoint, viewNormal, eye;
+  uniform vec3 uTop, uBottom, uGlow;
+  uniform float uTime, uOpacity, uHeight, uCream, uLevel;
+  float hash(vec2 p){
+    vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y)*q.z);
   }
-
-  void main() {
-    float h = smoothstep(0.0, 0.85, vUv.y);
-
-    // Layered liquid effect - distinct bands
-    vec3 color;
-    if (h < uLayer1Height) {
-      color = mix(uBottom, uLayer1Color, smoothstep(0.0, uLayer1Height, h));
-    } else if (h < uLayer2Height) {
-      color = mix(uLayer1Color, uLayer2Color, smoothstep(uLayer1Height, uLayer2Height, h));
-    } else {
-      color = mix(uLayer2Color, uTop, smoothstep(uLayer2Height, 1.0, h));
-    }
-
-    vec3 n = normalize(vNormal);
-    vec3 v = normalize(vViewDir);
-    float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.2);
-
-    float waves = 0.0;
-    float swirl = 0.0;
-    float bubble = 0.0;
-
-    if (uCategory < 0.5) {
-      // Milkshake: creamy layered swirls
-      swirl = snoise(vec3(vUv.x * 6.0, vUv.y * 3.0, uTime * 0.25)) * 0.5 + 0.5;
-      color = mix(color, uTop, swirl * 0.1 * (1.0 - h));
-    } else if (uCategory < 1.5) {
-      // Mojito: rising bubbles
-      bubble = sin(vUv.y * 25.0 - uTime * 2.5 + vUv.x * 12.566) * 0.5 + 0.5;
-      waves = sin(vUv.y * 18.0 - uTime * 1.2 + vUv.x * 12.566) * 0.5 + 0.5;
-      color += uGlow * bubble * 0.08 * (1.0 - h);
-      color += uGlow * waves * 0.1;
-    } else if (uCategory < 2.5) {
-      // Cola: fizzy bubbles
-      bubble = sin(vUv.y * 30.0 - uTime * 3.0 + vUv.x * 12.566) * 0.5 + 0.5;
-      waves = sin(vUv.y * 15.0 - uTime * 1.5 + vUv.x * 12.566) * 0.5 + 0.5;
-      color += uGlow * bubble * 0.1 * (1.0 - h);
-      color += uGlow * waves * 0.08;
-    } else if (uCategory < 3.5) {
-      // Iced tea: gentle waves
-      waves = sin(vUv.y * 12.0 - uTime * 0.8 + vUv.x * 12.566) * 0.5 + 0.5;
-      color += uGlow * waves * 0.12;
-    } else {
-      // Coffee: rich crema swirls
-      swirl = snoise(vec3(vUv.x * 6.0, vUv.y * 3.0, uTime * 0.25)) * 0.5 + 0.5;
-      color = mix(color, uGlow, swirl * 0.08 * (1.0 - h));
-      waves = sin(vUv.y * 10.0 - uTime * 0.6 + vUv.x * 12.566) * 0.5 + 0.5;
-      color += uGlow * waves * 0.06;
-    }
-
-    color += uGlow * fresnel * 0.55;
-    float sheen = smoothstep(0.45, 0.56, vUv.x) * (1.0 - smoothstep(0.62, 0.72, vUv.x));
-    sheen *= smoothstep(0.08, 0.3, vUv.y) * (1.0 - smoothstep(0.75, 0.98, vUv.y));
-    color += vec3(1.0) * sheen * 0.18;
-    gl_FragColor = vec4(color, uOpacity);
-    #include <tonemapping_fragment>
+  float noise2d(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+               mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+  }
+  void main(){
+    if (localPoint.y > uLevel) discard;
+    float h=clamp(localPoint.y/uHeight,0.,1.);
+    vec3 n=normalize(viewNormal);
+    float facing=clamp(dot(n,normalize(eye)),0.,1.);
+    vec2 uv=vec2(localPoint.x*3.4,h*2.6);
+    float drift=.04*sin(uTime*.45);
+    float cloud=noise2d(uv+vec2(drift,0.));
+    float fold=noise2d(uv*2.2+cloud*2.6);
+    float flow=cloud*.66+fold*.25+.09*noise2d(uv*5.+fold);
+    float level=h+(flow-.5)*.67;
+    vec3 drink=mix(uBottom*.76,uTop,smoothstep(.04,.92,level));
+    float milk=smoothstep(.23,.5,level)*(1.-smoothstep(.52,.83,level));
+    drink=mix(drink,uGlow,milk*uCream*(.38+.54*fold));
+    drink*=.53+.47*facing-.16*n.x;
+    drink*=.8+.2*smoothstep(.0,.09,h);
+    drink+=.055*pow(1.-facing,3.)+.015*hash(gl_FragCoord.xy);
+    gl_FragColor=vec4(drink,uOpacity);
     #include <colorspace_fragment>
   }
 `;
@@ -317,51 +231,13 @@ function useLabelTexture() {
   return texture;
 }
 
-function FloatingGroup({
-  floatPos,
-  dropped = false,
-  insidePos = [0, 0, 0],
-  insideScale = 1,
-  insideScaleVec = null,
-  hide = false,
-  phase = 0,
-  speed = 1,
-  children,
-}) {
+function FloatingGroup({ floatPos, phase, children }) {
   const ref = useRef(null);
-
   useFrame((state, delta) => {
-    const group = ref.current;
-    if (!group) return;
-    const t = state.clock.elapsedTime;
-    const bob = dropped ? 0 : Math.sin(t * 1.05 * speed + phase) * 0.085;
-    const tx = dropped ? insidePos[0] : floatPos[0];
-    const ty = dropped ? insidePos[1] : floatPos[1] + bob;
-    const tz = dropped ? insidePos[2] : floatPos[2];
-
-    group.position.x = THREE.MathUtils.damp(group.position.x, tx, 3.6, delta);
-    group.position.y = THREE.MathUtils.damp(group.position.y, ty, 3.6, delta);
-    group.position.z = THREE.MathUtils.damp(group.position.z, tz, 3.6, delta);
-
-    const zero = [0.0001, 0.0001, 0.0001];
-    const one = [1, 1, 1];
-    const vec = hide
-      ? zero
-      : dropped
-        ? insideScaleVec ?? [insideScale, insideScale, insideScale]
-        : one;
-
-    group.scale.x = Math.max(0.0001, THREE.MathUtils.damp(group.scale.x, vec[0], 5, delta));
-    group.scale.y = Math.max(0.0001, THREE.MathUtils.damp(group.scale.y, vec[1], 5, delta));
-    group.scale.z = Math.max(0.0001, THREE.MathUtils.damp(group.scale.z, vec[2], 5, delta));
-    group.rotation.y += delta * (dropped ? 0.18 : 0.34);
+    ref.current.position.y = floatPos[1] + Math.sin(state.clock.elapsedTime + phase) * .085;
+    ref.current.rotation.y += delta * .34;
   });
-
-  return (
-    <group ref={ref} position={floatPos} scale={0.0001}>
-      {children}
-    </group>
-  );
+  return <group ref={ref} position={floatPos}>{children}</group>;
 }
 
 function PopIn({ show = false, position = [0, 0, 0], scale = 1, children }) {
@@ -382,38 +258,69 @@ function PopIn({ show = false, position = [0, 0, 0], scale = 1, children }) {
   );
 }
 
+// Interpolate only the rounded bowl, keeping the stem and lip crisp.
+function profilePoints(points, offset, rounded, start, end) {
+  const profile = points.map(([r, y]) => new THREE.Vector2(r, y - offset));
+  if (!rounded) return profile;
+  const bowl = new THREE.SplineCurve(profile.slice(start, end + 1));
+  return [...profile.slice(0, start), ...bowl.getPoints(36), ...profile.slice(end + 1)];
+}
+
 function Cup({ config, shapeKey, labelTexture }) {
   const glassProfile = useMemo(
-    () => config.glass.map(([r, y]) => new THREE.Vector2(r, y)),
-    [config],
+    () => profilePoints(config.glass, 0, shapeKey === 'goblet', 6, 11),
+    [config, shapeKey],
   );
+  const lip = Math.max(...config.glass.filter(([, y]) => y === config.height).map(([r]) => r));
   const labelWidth = Math.min(1.26, config.label.radius * 1.46);
   const labelHeight = labelWidth * 0.3125;
 
   return (
     <group>
+      <mesh renderOrder={4} position={[0, config.height, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[lip - .02, .022, 12, 96]} />
+        <meshPhysicalMaterial color="#a9bfbe" roughness={.1} envMapIntensity={.38} transparent opacity={.76} />
+      </mesh>
       <mesh renderOrder={3}>
         <latheGeometry args={[glassProfile, 96]} />
         <shaderMaterial
           transparent depthWrite={false}
           vertexShader={`
-            varying vec3 n, eye;
+            varying vec3 n, eye, point;
             void main(){
+              point = position;
               vec4 p = modelViewMatrix * vec4(position,1.);
               eye = -p.xyz;
               n = normalMatrix * normal;
               gl_Position = projectionMatrix * p;
             }`}
           fragmentShader={`
-            varying vec3 n, eye;
+            varying vec3 n, eye, point;
             void main(){
               vec3 normal = normalize(n);
               float edge = pow(1. - abs(dot(normal,normalize(eye))), 2.);
               float strip = (1.-smoothstep(.0,.09,abs(normal.x+.65)))*.55
                           + (1.-smoothstep(.0,.035,abs(normal.x-.72)))*.4;
               float rim = smoothstep(.45,.95,abs(normal.y));
-              vec3 tint = mix(vec3(.77,.88,.84),vec3(.19,.23,.23),edge);
-              gl_FragColor = vec4(mix(tint,vec3(1.),min(1.,strip*2.+rim)),.09+edge*.76+strip+rim*.46);
+              float reflection = smoothstep(.83,.91,abs(normal.x))*(1.-smoothstep(.92,.99,abs(normal.x)));
+              strip += reflection*.32;
+              vec3 tint = mix(vec3(.77,.88,.84),vec3(.11,.16,.17),edge);
+              vec3 reflectionColor = mix(tint,vec3(1.),min(1.,strip*2.+rim));
+              float alpha = .025+edge*.84+strip*.73+rim*.26;
+              // Small beads on the cold exterior catch the studio lights.
+              vec2 grid = vec2(atan(point.x,point.z)*.8,point.y)*12.;
+              vec2 cell = floor(grid);
+              vec3 seed = fract(cell.xyx*vec3(.1031,.103,.0973));
+              seed += dot(seed,seed.yzx+33.33);
+              seed = fract((seed.xxy+seed.yzz)*seed.zyx);
+              vec2 delta = (fract(grid)-.5-(seed.xy-.5)*.59)*vec2(1.,.82);
+              float d = length(delta)/(.06+.115*seed.z);
+              float bead = (1.-smoothstep(.42,1.2,d))*step(.73,seed.z)
+                         * smoothstep(.28,.76,normal.z)
+                         * smoothstep(${config.innerBase.toFixed(3)}, ${(config.innerBase + .25).toFixed(3)}, point.y)
+                         * (1.-smoothstep(${(config.liquidTop - .1).toFixed(3)}, ${config.liquidTop.toFixed(3)}, point.y));
+              reflectionColor = mix(reflectionColor,vec3(.42+.58*smoothstep(-.06,.06,delta.y)),bead);
+              gl_FragColor = vec4(reflectionColor,alpha+bead*.23);
             }`}
         />
       </mesh>
@@ -448,8 +355,8 @@ function Cup({ config, shapeKey, labelTexture }) {
       ) : null}
 
       {labelTexture ? (
-        <mesh position={[0, config.label.y, config.label.radius + 0.014]}>
-          <planeGeometry args={[labelWidth, labelHeight]} />
+        <mesh renderOrder={5} position={[0, config.label.y, 0]}>
+          <cylinderGeometry args={[config.label.radius + .025, config.label.radius + .01, labelHeight, 48, 1, true, -.71, 1.42]} />
           <meshBasicMaterial
             map={labelTexture}
             transparent
@@ -462,85 +369,107 @@ function Cup({ config, shapeKey, labelTexture }) {
   );
 }
 
-function LiquidFill({ config, palette, active, category = 'milkshake', layers }) {
+function LiquidFill({ config, palette, active, category, pour, base = palette }) {
   const group = useRef(null);
+  const surface = useRef(null);
+  const rim = useRef(null);
   const profile = useMemo(
-    () => config.liquid.map(([r, y]) => new THREE.Vector2(r, y)),
+    () => profilePoints(config.liquid, config.innerBase, config === GLASS_SHAPES.goblet, 1, 4),
     [config],
   );
-
-  const targetTop = useMemo(() => new THREE.Color(palette.top), [palette.top]);
-  const targetBottom = useMemo(() => new THREE.Color(palette.bottom), [palette.bottom]);
-  const targetGlow = useMemo(() => new THREE.Color(palette.glow), [palette.glow]);
-
-  const categoryMap = { 'milkshake': 0, 'mojito': 1, 'cola': 2, 'iced-tea': 3, 'coffee': 4 };
-  const categoryUniform = categoryMap[category] ?? 0;
-
-  const layer1Color = layers?.puree?.top ? new THREE.Color(layers.puree.top) : new THREE.Color(palette.top);
-  const layer1Height = 0.45;
-  const layer2Color = layers?.cream?.top ? new THREE.Color(layers.cream.top) : new THREE.Color(palette.glow);
-  const layer2Height = 0.75;
-
-  const uniforms = useMemo(
-    () => ({
-      uTop: { value: new THREE.Color(palette.top) },
-      uBottom: { value: new THREE.Color(palette.bottom) },
-      uGlow: { value: new THREE.Color(palette.glow) },
-      uTime: { value: 0 },
-      uOpacity: { value: palette.opacity || 0.9 },
-      uCategory: { value: categoryUniform },
-      uLayer1Color: { value: layer1Color },
-      uLayer1Height: { value: layer1Height },
-      uLayer2Color: { value: layer2Color },
-      uLayer2Height: { value: layer2Height },
-    }),
-    [palette.top, palette.bottom, palette.glow, palette.opacity, categoryUniform, layer1Color, layer1Height, layer2Color, layer2Height],
-  );
+  const height = config.liquidTop - config.innerBase;
+  const colors = useMemo(() => [palette.top, palette.bottom, palette.glow].map(c => new THREE.Color(c)), [palette]);
+  const uniforms = useMemo(() => ({
+    uTop: { value: new THREE.Color(base.top) },
+    uBottom: { value: new THREE.Color(base.bottom) },
+    uGlow: { value: new THREE.Color(base.glow) },
+    uTime: { value: 0 },
+    uOpacity: { value: base.opacity ?? 1 },
+    uHeight: { value: height },
+    uLevel: { value: height },
+    uCream: { value: category === 'milkshake' || category === 'coffee' ? 1 : .1 },
+  }), [base, height, category]);
 
   useFrame((state, delta) => {
-    if (group.current) {
-      const target = active ? 1 : 0.0001;
-      const next = THREE.MathUtils.damp(group.current.scale.y, target, 2.3, delta);
-      group.current.scale.y = Math.max(0.0001, next);
+    const { time, plan } = pour?.current ?? {};
+    const age = plan ? time - plan.start : 10;
+    const level = height * fillFraction(age);
+    group.current.visible = active && level > .025;
+    if (!group.current.visible) return;
+    const flavor = plan?.events.find(e => e.type === 'flavor');
+    const mixAge = flavor ? time - flavor.at - fallTime : age;
+    if (age < fillTime) {
+      uniforms.uTop.value.set(base.top);
+      uniforms.uBottom.value.set(base.bottom);
+      uniforms.uGlow.value.set(base.glow);
     }
+    const blend = mixAge < 0 ? 0 : mixAge > 1 ? 1 : 1 - Math.exp(-5 * delta);
+    uniforms.uTop.value.lerp(colors[0], blend);
+    uniforms.uBottom.value.lerp(colors[1], blend);
+    uniforms.uGlow.value.lerp(colors[2], blend);
+    uniforms.uLevel.value = level;
     uniforms.uTime.value = state.clock.elapsedTime;
-    const k = 1 - Math.exp(-3 * delta);
-    uniforms.uTop.value.lerp(targetTop, k);
-    uniforms.uBottom.value.lerp(targetBottom, k);
-    uniforms.uGlow.value.lerp(targetGlow, k);
-    const opacityTarget = active ? palette.opacity || 0.9 : 0;
-    uniforms.uOpacity.value = THREE.MathUtils.damp(uniforms.uOpacity.value, opacityTarget, 4, delta);
+    // Intersect a horizontal plane with the inside wall as the level rises.
+    const i = profile.findIndex(p => p.y >= level);
+    let radius = config.topRadius;
+    if (i > 0) {
+      const a = profile[i - 1], b = profile[i];
+      radius = THREE.MathUtils.lerp(a.x, b.x, (level - a.y) / (b.y - a.y));
+    }
+    surface.current.position.y = rim.current.position.y = level;
+    surface.current.scale.set(radius, radius, 1);
+    rim.current.scale.set(radius, radius, radius);
+    const material = surface.current.material;
+    material.uniforms.tint.value.copy(uniforms.uTop.value);
+    const hit = plan?.events.findLast(e => time >= e.at + fallTime && ['flavor','ice','fruit','boba'].includes(e.type));
+    material.uniforms.impact.value.set(hit?.x ?? -.12, hit?.z ?? .04);
+    material.uniforms.age.value = hit ? time - hit.at - fallTime : age < fillTime ? (age - .24) % .33 : age - fillTime;
+    material.uniforms.amplitude.value = hit?.type === 'boba' ? .024 : .08;
   });
 
+  const wave = useMemo(() => ({
+    age: { value: 10 }, impact: { value: new THREE.Vector2() },
+    amplitude: { value: 0 }, tint: { value: new THREE.Color() },
+  }), []);
+
   return (
-    <group ref={group} scale={[1, 0.0001, 1]}>
-      <mesh>
-        {/* Put the UV seam at the rear of the glass. */}
-        <latheGeometry args={[profile, 64, Math.PI]} />
-        <shaderMaterial
-          vertexShader={LIQUID_VERTEX}
-          fragmentShader={LIQUID_FRAGMENT}
-          uniforms={uniforms}
-          transparent
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
+    <group ref={group} position={[0, config.innerBase, 0]} visible={false}>
+      <mesh renderOrder={1}>
+        <latheGeometry args={[profile, 96, Math.PI]} />
+        <shaderMaterial vertexShader={LIQUID_VERTEX} fragmentShader={LIQUID_FRAGMENT}
+          uniforms={uniforms} transparent depthWrite />
       </mesh>
-      <mesh position={[0, config.liquidTop - 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[config.topRadius * 0.975, 48]} />
-        <meshStandardMaterial
-          color={palette.top}
-          transparent
-          opacity={Math.min(0.92, (palette.opacity || 0.9) * 0.95)}
-          roughness={0.3}
-          depthWrite={false}
-        />
+      <mesh ref={surface} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0, 1, 80, 24]} />
+        <shaderMaterial uniforms={wave} side={THREE.DoubleSide}
+          vertexShader={`
+            uniform vec2 impact;
+            uniform float age, amplitude;
+            varying float ripple;
+            void main(){
+              vec3 p = position;
+              float r = distance(vec2(p.x,-p.y),impact);
+              ripple = sin(20.*r - 19.*age)*exp(-3.9*age-1.65*r)*(1.-smoothstep(.8,1.,length(p.xy)));
+              p.z += amplitude*ripple;
+              gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.);
+            }`}
+          fragmentShader={`
+            uniform vec3 tint;
+            varying float ripple;
+            void main(){
+              gl_FragColor=vec4(tint*(1.+.45*ripple)+vec3(.24*max(0.,ripple)),1.);
+              #include <colorspace_fragment>
+            }`} />
+      </mesh>
+      <mesh ref={rim} rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[.99, .014, 8, 96]} />
+        <meshBasicMaterial color={base.glow} transparent opacity={.7} />
       </mesh>
     </group>
   );
 }
 
-function Bubbles({ active, innerBase, liquidTop, topRadius, category }) {
+function Bubbles({ active, innerBase, liquidTop, topRadius, category, pour }) {
   const refs = useRef([]);
   const scaleRef = useRef(0);
   const seeds = useMemo(
@@ -559,7 +488,9 @@ function Bubbles({ active, innerBase, liquidTop, topRadius, category }) {
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
-    scaleRef.current = THREE.MathUtils.damp(scaleRef.current, active && hasBubbles ? 1 : 0, 4, delta);
+    const p = pour?.current;
+    const filled = !p?.plan || p.time >= p.plan.start + fillTime;
+    scaleRef.current = filled ? THREE.MathUtils.damp(scaleRef.current, active && hasBubbles ? 1 : 0, 4, delta) : 0;
     seeds.forEach((seed, index) => {
       const mesh = refs.current[index];
       if (!mesh) return;
@@ -585,30 +516,33 @@ function Bubbles({ active, innerBase, liquidTop, topRadius, category }) {
   );
 }
 
-function Straw({ config, show }) {
+function Straw({ config, show, pour }) {
   const ref = useRef(null);
 
   useFrame((_, delta) => {
     const group = ref.current;
     if (!group) return;
-    const next = THREE.MathUtils.damp(group.scale.x, show ? 1 : 0.0001, 4, delta);
+    const p = pour?.current;
+    const ready = !p?.plan || (p.time >= p.plan.start + fillTime &&
+      p.plan.events.every(e => e.type !== 'ice' || p.time >= e.at + fallTime));
+    const next = ready ? THREE.MathUtils.damp(group.scale.x, show ? 1 : .0001, 6, delta) : .0001;
     group.scale.setScalar(Math.max(0.0001, next));
   });
 
   return (
     <group
       ref={ref}
-      position={[0.4, config.height + 0.16, 0.06]}
+      position={[config.topRadius * .42, config.height - .34, -.19]}
       rotation={[0.05, 0, -0.32]}
       scale={0.0001}
     >
-      <mesh position={[0, 0.52, 0]}>
-        <capsuleGeometry args={[0.05, 1.32, 8, 20]} />
+      <mesh position={[0, .28, 0]}>
+        <cylinderGeometry args={[.045, .045, 1.86, 32, 1, true]} />
         <meshPhysicalMaterial color="#9E2A45" roughness={0.28} clearcoat={0.95} clearcoatRoughness={0.1} />
       </mesh>
       {[0.06, 0.38, 0.7, 1.02].map((y) => (
         <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.052, 0.013, 8, 32]} />
+          <torusGeometry args={[.046, .004, 8, 32]} />
           <meshStandardMaterial color="#F4EFE6" roughness={0.4} />
         </mesh>
       ))}
@@ -867,7 +801,7 @@ function HeroIngredient({ type, position, rotation, scale, speed, dropTrigger, s
   );
 }
 
-function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 0 }) {
+function Scene({ variant, shape, recipe, replay, layered, scrollY = 0, scrollProgress = 0 }) {
   const root = useRef(null);
   const labelTexture = useLabelTexture();
   const isCustom = variant === 'customizer';
@@ -883,41 +817,32 @@ function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 
   const ice = isCustom ? safeRecipe.ice ?? null : null;
   const toppings = isCustom && Array.isArray(safeRecipe.toppings) ? safeRecipe.toppings : [];
 
-  const milkInside = Boolean(category);
-  const flavorChosen = Boolean(flavor);
-  const iceChosen = Boolean(ice);
+  const { pour, plan } = usePour(isCustom ? recipe : null, replay, layered);
+  const base = useMemo(() => liquidPalette(category, null), [category]);
   const liquidOn = Boolean(category);
   const allCore = Boolean(category && flavor && ice);
-  const hideUnselected = isCustom && (layered || allCore);
-  const iceCount = iceChosen ? Math.min(5, iceById[ice]?.count ?? 0) : 0;
-  const palette = useMemo(() => liquidPalette(category, flavor), [category, flavor]);
-  const layers = useMemo(() => categoryLiquidLayers(category), [category]);
+  const hideUnselected = isCustom && (layered || category || flavor || ice || toppings.length > 0);
+  const palette = useMemo(() => {
+    const colors = liquidPalette(category, flavor);
+    if (category === 'milkshake' && flavor) colors.bottom = flavorColor(flavor);
+    return colors;
+  }, [category, flavor]);
 
   const creamOn = toppings.includes('cream');
-  const chocoOn = toppings.includes('choco');
-  const berryOn = toppings.includes('berry');
-  const bobaOn = toppings.includes('boba');
-  const mintOn = toppings.includes('mint');
-  const fruitOn = toppings.includes('fruit');
-  const cinnamonOn = toppings.includes('cinnamon');
-  const cocoaOn = toppings.includes('cocoa');
-
   const xf = config.topRadius / 0.83;
-  const cubeScale = shapeKey === 'flute' ? 0.72 : shapeKey === 'mason' ? 0.96 : 1;
-  const iceInside = [
-    [-0.26 * xf, config.liquidTop - 0.16, 0.22 * xf],
-    [0.28 * xf, config.liquidTop - 0.24, 0.08 * xf],
-    [-0.02 * xf, config.liquidTop - 0.38, -0.24 * xf],
-    [0.26 * xf, config.liquidTop - 0.14, -0.18 * xf],
-    [-0.3 * xf, config.liquidTop - 0.32, -0.1 * xf],
-    [0.02 * xf, config.liquidTop - 0.1, 0.26 * xf],
-  ];
 
   useFrame((state, delta) => {
     const group = root.current;
     if (!group) return;
     const t = state.clock.elapsedTime;
     if (isCustom) {
+      const composed = allCore || layered;
+      const zoom = composed ? 1.36 : 1;
+      if (Math.abs(state.camera.zoom - zoom) > .0001) {
+        state.camera.zoom = THREE.MathUtils.damp(state.camera.zoom, zoom, 4, delta);
+        state.camera.updateProjectionMatrix();
+      }
+      group.position.y = THREE.MathUtils.damp(group.position.y, composed ? 1.48 - config.height * .5 : 0, 4, delta);
       group.rotation.y = THREE.MathUtils.damp(group.rotation.y, state.pointer.x * 0.12, 2, delta);
       group.rotation.x = THREE.MathUtils.damp(group.rotation.x, -state.pointer.y * 0.04, 2, delta);
     } else if (isHero) {
@@ -932,7 +857,7 @@ function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 
   });
 
   const drizzleY = config.liquidTop + (creamOn ? 0.3 : 0.06);
-  const strawOn = isCustom && liquidOn;
+  const strawOn = isCustom && allCore;
 
   if (isHero) {
     return (
@@ -958,7 +883,6 @@ function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 
               palette={palette}
               active={true}
               category={category || 'milkshake'}
-              layers={layers}
             />
             <Bubbles
               active={true}
@@ -1015,10 +939,10 @@ function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 
     <>
       <Studio />
       <group ref={root}>
-        <Slab />
-        <ContactShadows
+        {!isCustom && <Slab />}
+        <ContactShadows key={shapeKey}
           position={[0, BASE_Y + 0.004, 0]}
-          opacity={0.5}
+          opacity={0.34}
           scale={7.5}
           blur={2.5}
           far={3.6}
@@ -1033,158 +957,35 @@ function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 
             config={config}
             palette={palette}
             active={liquidOn}
+            base={base}
+            pour={pour}
             category={category || 'milkshake'}
-            layers={layers}
           />
           <Bubbles
+            pour={pour}
             active={liquidOn && (category === 'mojito' || category === 'cola' || category === 'iced-tea' || category === 'coffee')}
             innerBase={config.innerBase}
             liquidTop={config.liquidTop}
             topRadius={config.topRadius}
             category={category}
           />
-          <Straw config={config} show={strawOn} />
+          <Straw config={config} show={strawOn} pour={pour} />
 
-          <PopIn show={bobaOn} position={[0, config.innerBase + 0.08, 0]}>
-            <Boba radius={config.topRadius} />
-          </PopIn>
-
-          <PopIn show={chocoOn} position={[0, drizzleY, 0]}>
-            <Drizzle color="#3b2114" radius={config.topRadius} />
-          </PopIn>
-
-          <PopIn show={berryOn} position={[0, drizzleY + 0.015, 0]}>
-            <Drizzle color="#9E2A45" radius={config.topRadius * 0.86} />
-          </PopIn>
-
-          <PopIn show={mintOn} position={[0.08 * xf, config.liquidTop + (creamOn ? 0.42 : 0.24), 0.1]}>
-            <Mint />
-          </PopIn>
-
-          <PopIn show={fruitOn} position={[0.22 * xf, config.liquidTop + 0.02, 0.14]}>
-            <FruitPiece flavor={flavor || 'strawberry'} scale={0.58} />
-          </PopIn>
-
-          <PopIn show={cinnamonOn || cocoaOn} position={[-0.15 * xf, config.liquidTop + (creamOn ? 0.48 : 0.18), -0.14]}>
-            <CocoaPuff scale={0.6} />
-          </PopIn>
+          {isCustom && <Assembly plan={plan} pour={pour} config={config} recipe={recipe} base={base} palette={palette}/>}
         </group>
-
-        <FloatingGroup
-          floatPos={[-0.85, 2.1, 0.05]}
-          dropped={flavorChosen && flavor === 'matcha'}
-          insidePos={[0, BASE_Y + config.innerBase + 0.14, 0]}
-          insideScale={0.82}
-          hide={flavorChosen ? flavor !== 'matcha' : hideUnselected || Boolean(category)}
-          phase={0.2}
-          speed={0.9}
-        >
-          <MatchaMound />
-        </FloatingGroup>
-
-        <FloatingGroup
-          floatPos={[0.92, 1.86, 0.15]}
-          dropped={flavorChosen}
-          insidePos={[-0.1 * xf, BASE_Y + config.liquidTop - 0.12, 0.16 * xf]}
-          insideScale={0.6}
-          hide={flavorChosen ? false : hideUnselected || Boolean(category)}
-          phase={1.7}
-          speed={1.05}
-        >
-          <FruitPiece flavor={flavorChosen ? flavor : 'strawberry'} />
-        </FloatingGroup>
-
-        <FloatingGroup
-          floatPos={[1.08, 1.06, 0]}
-          dropped={flavorChosen}
-          insidePos={[0, BASE_Y + config.innerBase + 0.08, 0]}
-          insideScaleVec={[1.9, 0.42, 1.9]}
-          hide={flavorChosen ? false : hideUnselected || Boolean(category)}
-          phase={2.6}
-          speed={0.95}
-        >
-          <PureeRibbon color={flavorChosen ? flavorColor(flavor) : '#9E2A45'} />
-        </FloatingGroup>
-
-        <FloatingGroup
-          floatPos={[0.14, 1.55, 0.36]}
-          dropped={milkInside}
-          insidePos={[0, BASE_Y + config.liquidTop * 0.55, 0]}
-          insideScale={0.0001}
-          hide={milkInside ? false : hideUnselected}
-          phase={0.9}
-          speed={1}
-        >
-          <MilkSplash />
-        </FloatingGroup>
-
-        <FloatingGroup
-          floatPos={[-0.92, 1.24, 0.3]}
-          dropped={creamOn}
-          insidePos={[0, BASE_Y + config.liquidTop + 0.06, 0]}
-          insideScale={1.02}
-          hide={creamOn ? false : hideUnselected}
-          phase={3.4}
-          speed={1.1}
-        >
-          <CreamFoam />
-        </FloatingGroup>
-
-        <FloatingGroup
-          floatPos={[0.7, 2.0, -0.4]}
-          dropped={flavorChosen && (flavor === 'cold-brew' || flavor === 'oat-mocha' || flavor === 'frappe')}
-          insidePos={[0, BASE_Y + config.liquidTop * 0.6, 0]}
-          insideScale={0.7}
-          hide={flavorChosen && (flavor === 'cold-brew' || flavor === 'oat-mocha' || flavor === 'frappe') ? false : hideUnselected}
-          phase={4.1}
-          speed={0.85}
-        >
-          <CoffeeBeanCluster />
-        </FloatingGroup>
-
-        <FloatingGroup
-          floatPos={[-0.5, 1.8, 0.8]}
-          dropped={mintOn}
-          insidePos={[0.15 * xf, BASE_Y + config.liquidTop + (creamOn ? 0.5 : 0.3), 0.15 * xf]}
-          insideScale={0.85}
-          hide={mintOn ? false : hideUnselected}
-          phase={4.8}
-          speed={0.9}
-        >
-          <MintSprig />
-        </FloatingGroup>
-
-        <FloatingGroup
-          floatPos={[0.8, 1.4, -0.6]}
-          dropped={cinnamonOn || cocoaOn}
-          insidePos={[-0.15 * xf, BASE_Y + config.liquidTop + (creamOn ? 0.55 : 0.2), -0.15 * xf]}
-          insideScale={0.6}
-          hide={cinnamonOn || cocoaOn ? false : hideUnselected}
-          phase={5.2}
-          speed={0.95}
-        >
-          <CocoaPuff />
-        </FloatingGroup>
-
-        {Array.from({ length: 6 }).map((_, index) => {
-          const dropped = iceChosen && index < iceCount;
-          const hide = iceChosen ? index >= iceCount : index >= 3 || hideUnselected;
-          const inside = iceInside[index];
-          return (
-            <FloatingGroup
-              key={index}
-              floatPos={FLOATING_ICE[index]}
-              dropped={dropped}
-              insidePos={[inside[0], BASE_Y + inside[1], inside[2]]}
-              insideScaleVec={[cubeScale * 0.95, cubeScale * 0.95, cubeScale * 0.95]}
-              hide={hide}
-              phase={index * 1.3}
-              speed={0.8 + index * 0.08}
-            >
-              <IceCube />
-            </FloatingGroup>
-          );
-        })}
+        {!hideUnselected && <>
+          <FloatingGroup floatPos={[-.85, 2.1, .05]} phase={.2}><MatchaMound /></FloatingGroup>
+          <FloatingGroup floatPos={[.92, 1.86, .15]} phase={1.7}><FruitPiece flavor="strawberry" /></FloatingGroup>
+          <FloatingGroup floatPos={[1.08, 1.06, 0]} phase={2.6}><PureeRibbon /></FloatingGroup>
+          <FloatingGroup floatPos={[.14, 1.55, .36]} phase={.9}><MilkSplash /></FloatingGroup>
+          <FloatingGroup floatPos={[-.92, 1.24, .3]} phase={3.4}><CreamFoam /></FloatingGroup>
+          <FloatingGroup floatPos={[.7, 2, -.4]} phase={4.1}><CoffeeBeanCluster /></FloatingGroup>
+          <FloatingGroup floatPos={[-.5, 1.8, .8]} phase={4.8}><MintSprig /></FloatingGroup>
+          <FloatingGroup floatPos={[.8, 1.4, -.6]} phase={5.2}><CocoaPuff /></FloatingGroup>
+          {FLOATING_ICE.slice(0, 3).map((pos, i) =>
+            <FloatingGroup key={i} floatPos={pos} phase={i * 1.3}><IceCube /></FloatingGroup>
+          )}
+        </>}
       </group>
     </>
   );
@@ -1195,6 +996,7 @@ export default function DrinkScene({
   shape = 'tumbler',
   recipe,
   layered = false,
+  replay = 0,
   className = '',
   scrollY = 0,
   scrollProgress = 0,
@@ -1212,7 +1014,7 @@ export default function DrinkScene({
       >
         <Canvas
           dpr={[1, 1.35]}
-          camera={{ position: [0, 0.5, 8.6], fov: 35, near: 0.1, far: 60 }}
+          camera={{ position: variant === 'customizer' ? [0, 1.65, 8.6] : [0, .5, 8.6], fov: 35, near: 0.1, far: 60 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
           style={{ background: 'transparent' }}
         >
@@ -1221,6 +1023,7 @@ export default function DrinkScene({
               variant={variant}
               shape={shape}
               recipe={recipe}
+              replay={replay}
               layered={layered}
               scrollY={scrollY}
               scrollProgress={scrollProgress}
