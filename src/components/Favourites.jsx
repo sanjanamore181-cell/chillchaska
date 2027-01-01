@@ -19,15 +19,14 @@ export default function Favourites() {
       <div className="container-ed">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <Reveal className="max-w-3xl">
-            <span className="eyebrow eyebrow-line text-berry-300">Straight from the counter</span>
+            <span className="eyebrow text-berry-300">Straight from the counter</span>
             <h2 className="mt-4 font-serif text-[clamp(2.8rem,6.4vw,5.4rem)] leading-[0.9] tracking-[-0.025em] text-cream">
               Customer's <em className="italic text-berry-300">Favourite.</em>
             </h2>
           </Reveal>
           <Reveal delay={0.1} className="max-w-sm lg:pb-2">
             <p className="text-sm leading-relaxed text-cream/60 sm:text-[15px]">
-              The three cups that keep Virar East coming back. Same recipe every time — or remix
-              them in the atelier and make one yours.
+              Choose a house favourite and adjust the recipe to your taste.
             </p>
           </Reveal>
         </div>

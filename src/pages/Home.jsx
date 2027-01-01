@@ -75,7 +75,7 @@ export default function Home() {
           {/* Center: Hero Copy */}
           <div className="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center text-center">
             <Reveal className="w-full">
-              <span className="eyebrow eyebrow-line mb-6 block text-cream/70">
+              <span className="eyebrow mb-6 block text-cream/70">
                 ARTISAN COLD BAR · VIRAR EAST
               </span>
 
@@ -85,7 +85,7 @@ export default function Home() {
               </h1>
 
               <p className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-cream/75 sm:text-xl">
-                Real ingredients, warm people, zero shortcuts. Hand-layered in front of you — glass chosen, flavour dropped, ice clinked, perfection poured.
+                Choose your glass, flavour and ice. We’ll make your drink to order in Virar East.
               </p>
 
               <div className="mb-12 flex flex-col items-center justify-center gap-4 sm:flex-row">

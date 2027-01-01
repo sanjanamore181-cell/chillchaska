@@ -1,17 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ArrowUp, Mail, MapPin, Snowflake, Sparkles } from 'lucide-react';
 import Logo from './ui/Logo.jsx';
-import { brand } from '../lib/brand.js';
+import { brand, primaryNav } from '../lib/brand.js';
 
 const columns = [
   {
     title: 'Explore',
-    links: [
-      { label: "Today's Special", to: '/#today' },
-      { label: 'Explore Drinks', to: '/#explore' },
-      { label: "Customer's Favourite", to: '/#favourites' },
-      { label: 'Our Story', to: '/#story' },
-    ],
+    links: primaryNav,
   },
   {
     title: 'Your Pour',
@@ -46,8 +41,7 @@ export default function Footer() {
           <div>
             <Logo tone="light" />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-cream/60">
-              Cold-spun milkshakes, muddled mojitos, house-brewed cola and slow-steeped iced teas —
-              layered in front of you in Virar East.
+              Visit us in Virar East for milkshakes, mojitos, house cola and iced teas.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-2 rounded-full border border-cream/15 bg-cream/[0.06] px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-cream/80">

@@ -141,13 +141,12 @@ export default function Orders() {
       <div className="container-ed">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <span className="eyebrow eyebrow-line text-berry">Your orders</span>
+            <span className="eyebrow text-berry">Your orders</span>
             <h1 className="mt-4 font-serif text-[clamp(2.8rem,6vw,5rem)] leading-[0.9] tracking-[-0.025em]">
               Your <em className="italic text-berry">pours.</em>
             </h1>
             <p className="mt-4 max-w-lg text-pretty text-sm leading-relaxed text-espresso/60 sm:text-[15px]">
-              Hey {name} — every custom pour you confirm lands here with its price and recipe.
-              Rebuild any of them in the 3D atelier whenever the chaska strikes.
+              Hi {name}, you can review your recipes and prices here or make a drink again in 3D.
             </p>
           </div>
           <div className="flex items-center gap-3 lg:pb-1.5">

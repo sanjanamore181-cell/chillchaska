@@ -26,7 +26,7 @@ export default function Hero() {
       <div className="container-ed pb-12 pt-28 sm:pt-32 lg:pb-20 lg:pt-36">
         <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-6">
           <Reveal className="relative z-10">
-            <span className="eyebrow eyebrow-line text-berry">ChillChaska · Virar East</span>
+            <span className="eyebrow text-berry">ChillChaska · Virar East</span>
 
             <h1 className="mt-5 font-serif text-[clamp(3.6rem,8.4vw,7.4rem)] leading-[0.86] tracking-[-0.03em] text-espresso">
               More Than
@@ -34,8 +34,7 @@ export default function Hero() {
             </h1>
 
             <p className="mt-6 max-w-lg text-pretty text-[15px] leading-relaxed text-espresso/65 sm:text-base">
-              Cold-spun milkshakes, muddled mojitos, house-brewed cola and slow-steeped iced teas —
-              every layer dropped in front of you. Pick a glass, choose your flavour, make it yours.
+              Start with a milkshake, mojito, cola or iced tea. Choose your glass and add your favourite flavours.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">

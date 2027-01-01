@@ -77,15 +77,14 @@ export default function ExploreDrinks() {
       <div className="container-ed">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <Reveal className="max-w-2xl">
-            <span className="eyebrow eyebrow-line text-berry">The Menu</span>
+            <span className="eyebrow text-berry">The Menu</span>
             <h2 className="mt-4 font-serif text-[clamp(2.8rem,6.4vw,5.4rem)] leading-[0.9] tracking-[-0.025em]">
               Explore <em className="italic text-berry">Drinks.</em>
             </h2>
           </Reveal>
           <Reveal delay={0.1} className="max-w-sm lg:pb-2">
             <p className="text-sm leading-relaxed text-espresso/60 sm:text-[15px]">
-              Five families of cold. Pick a lane and make it yours in 3D — glass, flavour, ice and
-              toppings, layered one by one.
+              Pick a drink, then choose your glass, flavour, ice and toppings in 3D.
             </p>
           </Reveal>
         </div>

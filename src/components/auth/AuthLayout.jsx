@@ -31,7 +31,7 @@ export default function AuthLayout({ eyebrow, title, accent, description, childr
             <div aria-hidden="true" className="noise-overlay absolute inset-0 opacity-[0.07]" />
 
             <div className="relative">
-              <span className="eyebrow eyebrow-line text-berry-300">The ChillChaska Atelier</span>
+              <span className="eyebrow text-berry-300">The ChillChaska Atelier</span>
               <p className="mt-6 font-serif text-[3rem] leading-[0.92] tracking-[-0.025em] text-cream xl:text-[3.5rem]">
                 Poured to order.
                 <span className="mt-1 block italic text-berry-300">Built by you.</span>
@@ -48,7 +48,7 @@ export default function AuthLayout({ eyebrow, title, accent, description, childr
                   <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-berry-300 shadow-[0_0_18px_4px_rgba(224,144,164,0.55)]" />
                   <span className="absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-moss-200" />
                 </div>
-                <div className="absolute inset-4 rounded-full border border-dashed border-cream/10" />
+                <div className="absolute inset-4 rounded-full border border-cream/10" />
                 <div className="absolute inset-8 rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(241,197,207,0.28),rgba(46,61,43,0.28)_55%,transparent_75%)] blur-xl" />
                 <GlassArt
                   top="#F6B4C6"
@@ -91,7 +91,7 @@ export default function AuthLayout({ eyebrow, title, accent, description, childr
             />
 
             <div className="relative mx-auto w-full max-w-md">
-              {eyebrow ? <p className="eyebrow eyebrow-line text-berry">{eyebrow}</p> : null}
+              {eyebrow ? <p className="eyebrow text-berry">{eyebrow}</p> : null}
 
               <h1 className="mt-4 text-balance font-serif text-[clamp(2.4rem,4vw,3.25rem)] leading-[0.94] tracking-[-0.02em] text-espresso">
                 {title}

@@ -72,9 +72,9 @@ function readInitialRecipe(searchParams) {
   const flavor = searchParams.get('flavor');
   const glass = searchParams.get('glass');
   return {
-    glass: glassById[glass] ? glass : 'tumbler',
-    category: categoryById[category] ? category : null,
-    flavor: flavorById[flavor] ? flavor : null,
+    glass: Object.hasOwn(glassById, glass) ? glass : 'tumbler',
+    category: Object.hasOwn(categoryById, category) ? category : null,
+    flavor: Object.hasOwn(flavorById, flavor) ? flavor : null,
     ice: null,
     toppings: [],
   };
@@ -108,17 +108,16 @@ export default function Customize() {
     [],
   );
 
-  const fullName = user?.user_metadata?.full_name;
-  const name =
-    (typeof fullName === 'string' && fullName.trim()) || user?.email?.split('@')[0] || 'there';
-
   const price = recipePrice(recipe);
   const toppingLabels = recipe.toppings
     .map((id) => toppingById[id]?.label)
     .filter(Boolean);
   const summary = [...recipeSummary(recipe), ...toppingLabels].join(' · ');
   const ready = Boolean(recipe.glass && recipe.category && recipe.flavor && recipe.ice);
-  const visibleLabels = !layered && openStep != null ? LABELS_BY_STEP[openStep] ?? [] : [];
+  const visibleLabels = !layered && openStep != null
+    ? (LABELS_BY_STEP[openStep] ?? []).filter(id =>
+        !recipe.category || (id === 'ice' && !recipe.ice) || (id === 'cream' && !recipe.toppings.includes('cream')))
+    : [];
   const canReset = Boolean(
     recipe.category ||
       recipe.flavor ||
@@ -265,7 +264,7 @@ export default function Customize() {
     },
     {
       title: 'Toppings',
-      hint: 'Optional extras — pile them on',
+      hint: 'Choose your extras',
       done: recipe.toppings.length > 0,
       summary: recipe.toppings.length
         ? recipe.toppings.map((id) => toppingById[id].label).join(', ')
@@ -532,7 +531,7 @@ export default function Customize() {
           })}
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-espresso/45">
-          Toppings are optional — pick as many as you like, then confirm your pour below.
+          Toppings are optional. Pick as many as you like.
         </p>
       </div>
     );
@@ -550,14 +549,14 @@ export default function Customize() {
         <div className="container-ed">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
-              <span className="eyebrow eyebrow-line text-berry">The 3D Atelier</span>
+              <span className="eyebrow text-berry">The 3D Atelier</span>
               <h1 className="mt-4 font-serif text-[clamp(2.8rem,6vw,5rem)] leading-[0.9] tracking-[-0.025em]">
                 Build your <em className="italic text-berry">pour.</em>
               </h1>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-espresso/60 lg:pb-1.5">
-              Hey {name} — pick a glass, layer the flavour and watch it pour live in 3D. Confirm
-              when it looks like yours.
+              Choose a glass, then add your flavour, ice and toppings.
+              {!user && ' Guest preview · No orders will be placed.'}
             </p>
           </div>
 
@@ -650,7 +649,7 @@ export default function Customize() {
               <p className="mt-3 hidden px-1 text-[11px] leading-relaxed text-espresso/40 lg:block">
                 {layered
                   ? 'Layered view hides the floating extras so you can judge the final cup.'
-                  : 'Exploded view shows ingredients floating around the glass — watch them drop in as you choose.'}
+                  : 'Select an ingredient to drop it into the glass.'}
               </p>
             </div>
 
@@ -765,7 +764,7 @@ export default function Customize() {
                       {summary ? `${summary}. ` : ''}We&apos;ve saved your pour (
                       {formatPrice(price)}) to your orders.{' '}
                       {rewardClaimed
-                        ? 'Your scratch reward is saved too — see you at the counter.'
+                        ? 'Your reward is saved. Show it at the counter.'
                         : 'Scratch open your reward and we will see you at the counter.'}
                     </p>
                     <div className="mt-5 flex flex-wrap items-center gap-2.5">
@@ -805,7 +804,7 @@ export default function Customize() {
                   <div className="relative">
                     <div className="flex flex-wrap items-end justify-between gap-3">
                       <div>
-                        <p className="eyebrow eyebrow-line text-berry-300">Ready when you are</p>
+                        <p className="eyebrow text-berry-300">Ready when you are</p>
                         <p className="mt-2 max-w-xs text-xs leading-relaxed text-cream/55">
                           {ready
                             ? summary
@@ -816,7 +815,7 @@ export default function Customize() {
                         {formatPrice(price)}
                       </p>
                     </div>
-                    <GlowButton
+                    {user ? <GlowButton
                       type="button"
                       variant="berry"
                       size="lg"
@@ -827,10 +826,10 @@ export default function Customize() {
                       aria-busy={confirming || undefined}
                     >
                       {confirming ? 'Pouring & saving…' : 'Confirm my pour'}
-                    </GlowButton>
-                    <p className="mt-3 text-center text-[11px] leading-relaxed text-cream/45">
+                    </GlowButton> : <GlowButton to="/#menu" className="mt-5 w-full">Browse the menu</GlowButton>}
+                    {user ? <p className="mt-3 text-center text-[11px] leading-relaxed text-cream/45">
                       Confirming saves the pour to your orders and unlocks one scratch card.
-                    </p>
+                    </p> : <p className="mt-3 text-sm">Local preview only. No order will be placed.</p>}
                   </div>
                 </div>
               )}

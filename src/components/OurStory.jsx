@@ -7,7 +7,7 @@ const steps = [
   {
     n: '01',
     title: 'Pick your glass',
-    text: 'Tumbler, goblet, flute or mason — every silhouette changes how the chill sits.',
+    text: 'Choose a tumbler, goblet, flute or mason jar.',
   },
   {
     n: '02',
@@ -33,7 +33,7 @@ export default function OurStory() {
       <div className="container-ed">
         <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
           <Reveal>
-            <span className="eyebrow eyebrow-line text-berry">Our Story</span>
+            <span className="eyebrow text-berry">Our Story</span>
             <h2 className="mt-4 font-serif text-[clamp(2.8rem,6vw,5rem)] leading-[0.9] tracking-[-0.025em]">
               A small counter
               <br />
@@ -42,17 +42,13 @@ export default function OurStory() {
 
             <div className="mt-7 max-w-xl space-y-4 text-[15px] leading-relaxed text-espresso/65">
               <p>
-                ChillChaska started with a simple belief: a cold drink should be more than something
-                you finish. It should slow the evening down — a little ritual, poured to order.
+                At ChillChaska in Virar East, we make your drink to order.
               </p>
               <p>
-                Every cup starts the same way. Real fruit, real cream, real tea leaves and a house
-                cola brewed in small batches. Nothing artificial, nothing rushed, nothing poured
-                from a pump.
+                We brew our house cola in small batches and steep the tea for our iced drinks.
               </p>
               <p>
-                We are tucked away in Virar East, near Kinjal Mart. Come for the strawberry
-                milkshake, stay for the music, leave with a scratch card.
+                Find us near Kinjal Mart, Shop No. 04.
               </p>
             </div>
 

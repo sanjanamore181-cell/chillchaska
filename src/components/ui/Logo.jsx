@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-export default function Logo({ tone = 'dark', className = '', onClick, label = 'ChillChaska — home' }) {
+export default function Logo({ tone = 'dark', className = '', onClick, label = 'ChillChaska home' }) {
   const isLight = tone === 'light';
   return (
     <Link

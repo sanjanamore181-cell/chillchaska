@@ -18,7 +18,7 @@ export default function NotFound() {
           >
             404
           </p>
-          <span className="eyebrow eyebrow-line mt-2 justify-center text-espresso/50">
+          <span className="eyebrow mt-2 justify-center text-espresso/50">
             <CupSoda className="h-3.5 w-3.5 text-berry" aria-hidden="true" />
             Lost in the cold room
           </span>
@@ -26,8 +26,7 @@ export default function NotFound() {
             This glass is <em className="italic text-berry">empty.</em>
           </h1>
           <p className="mx-auto mt-4 max-w-md text-pretty text-sm leading-relaxed text-espresso/60 sm:text-base">
-            The page you were sipping from does not exist — or it melted. Let us pour you somewhere
-            better.
+            We couldn’t find this page. Head back to the menu to choose a drink.
           </p>
 
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">

@@ -110,7 +110,7 @@ export default function Navbar() {
                 </GlowButton>
                 <Link
                   to="/orders"
-                  aria-label={`My orders — ${displayName}`}
+                  aria-label={`My orders for ${displayName}`}
                   title="My orders"
                   className="hidden h-10 w-10 shrink-0 place-items-center rounded-full bg-espresso font-serif text-base italic text-cream transition-transform duration-300 hover:scale-105 sm:grid"
                 >
