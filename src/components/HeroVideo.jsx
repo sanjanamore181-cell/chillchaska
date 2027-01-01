@@ -114,7 +114,7 @@ export default function HeroVideo() {
         {/* Top: Brand + Navigation */}
         <div className="container-ed pt-8 pb-4">
           <Reveal className="flex items-center justify-between mix-blend-difference">
-            <span className="eyebrow eyebrow-line text-cream/80">
+            <span className="eyebrow text-cream/80">
               ChillChaska · Virar East
             </span>
             <div className="flex items-center gap-4 text-cream/60 text-sm font-medium">
@@ -131,7 +131,7 @@ export default function HeroVideo() {
         {/* Center: Main Headline */}
         <div className="container-ed flex-1 flex items-center">
           <Reveal className="w-full max-w-5xl mix-blend-difference">
-            <span className="eyebrow eyebrow-line text-cream/80 mb-4 block">
+            <span className="eyebrow text-cream/80 mb-4 block">
               More Than a Drink
             </span>
 

@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    publicDir: mode === 'production' ? false : 'public',
     server: {
       host: true,
       port: 5173,
@@ -51,7 +52,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'node',
-      include: ['tests/**/*.test.{js,jsx}'],
+      include: ['tests/**/*.test.{js,jsx,ts}'],
     },
     build: {
       target: 'es2020',

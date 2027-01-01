@@ -10,3 +10,7 @@ coverage/
 .vite/
 
 cold.mp4
+.next/
+public/studio/
+next-env.d.ts
+*.tsbuildinfo

@@ -10,8 +10,9 @@ export const brand = Object.freeze({
 });
 
 export const primaryNav = [
-  { label: "Today's Special", to: '/#today' },
-  { label: 'Explore Drinks', to: '/#explore' },
-  { label: "Customer's Favourite", to: '/#favourites' },
+  { label: "ChillChaska", to: '/' },
+  { label: 'House favourites', to: '/#favourites' },
+  { label: 'Explore Drinks', to: '/#menu' },
+  { label: "Pick Your Mood", to: '/#mood' },
   { label: 'Our Story', to: '/#story' },
 ];

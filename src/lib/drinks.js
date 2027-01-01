@@ -377,7 +377,6 @@ export const signatureDrinks = [
     id: 'velvet-strawberry',
     name: 'Velvet Strawberry',
     kind: 'Milkshake',
-    price: 169,
     note: 'Roasted strawberry, cold cream and a whisper of vanilla bean.',
     tag: 'Bestseller',
     rating: '4.9',
@@ -389,7 +388,6 @@ export const signatureDrinks = [
     id: 'matcha-cloud',
     name: 'Matcha Cloud',
     kind: 'Milkshake',
-    price: 189,
     note: 'Ceremonial matcha, oat cream and a dusting of white chocolate.',
     tag: 'House favourite',
     rating: '4.8',
@@ -401,7 +399,6 @@ export const signatureDrinks = [
     id: 'midnight-berry-mojito',
     name: 'Midnight Berry Mojito',
     kind: 'Mojito',
-    price: 149,
     note: 'Blackberry, key lime, garden mint and a bright soda fizz.',
     tag: '0% ABV',
     rating: '4.9',
@@ -413,7 +410,6 @@ export const signatureDrinks = [
     id: 'cold-brew-royal',
     name: 'Cold Brew Royal',
     kind: 'Coffee',
-    price: 159,
     note: '18-hour steep, oat milk, vanilla bean and a whisper of tonka.',
     tag: 'New arrival',
     rating: '4.9',
@@ -425,7 +421,6 @@ export const signatureDrinks = [
     id: 'frappe-frost',
     name: 'Frappe Frost',
     kind: 'Coffee',
-    price: 169,
     note: 'Blended espresso, oat cream, caramel swirl and cocoa dust.',
     tag: 'Iced bliss',
     rating: '4.8',
@@ -433,7 +428,7 @@ export const signatureDrinks = [
     flavor: 'frappe',
     art: { top: '#8B745A', bottom: '#3D2D1F', accent: '#C9B8A0', foam: true, chocolate: true },
   },
-];
+].map(drink => ({ ...drink, price: recipePrice(drink) }));
 
 const inrFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',

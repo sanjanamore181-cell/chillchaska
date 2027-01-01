@@ -392,20 +392,29 @@ function Cup({ config, shapeKey, labelTexture }) {
 
   return (
     <group>
-      <mesh>
+      <mesh renderOrder={3}>
         <latheGeometry args={[glassProfile, 96]} />
-        <meshPhysicalMaterial
-          color="#ffffff"
-          transmission={1}
-          ior={1.5}
-          thickness={0.6}
-          roughness={0.03}
-          clearcoat={1}
-          clearcoatRoughness={0.02}
-          attenuationColor="#f5ecdf"
-          attenuationDistance={5}
-          envMapIntensity={1.4}
-          side={THREE.DoubleSide}
+        <shaderMaterial
+          transparent depthWrite={false}
+          vertexShader={`
+            varying vec3 n, eye;
+            void main(){
+              vec4 p = modelViewMatrix * vec4(position,1.);
+              eye = -p.xyz;
+              n = normalMatrix * normal;
+              gl_Position = projectionMatrix * p;
+            }`}
+          fragmentShader={`
+            varying vec3 n, eye;
+            void main(){
+              vec3 normal = normalize(n);
+              float edge = pow(1. - abs(dot(normal,normalize(eye))), 2.);
+              float strip = (1.-smoothstep(.0,.09,abs(normal.x+.65)))*.55
+                          + (1.-smoothstep(.0,.035,abs(normal.x-.72)))*.4;
+              float rim = smoothstep(.45,.95,abs(normal.y));
+              vec3 tint = mix(vec3(.77,.88,.84),vec3(.19,.23,.23),edge);
+              gl_FragColor = vec4(mix(tint,vec3(1.),min(1.,strip*2.+rim)),.09+edge*.76+strip+rim*.46);
+            }`}
         />
       </mesh>
 
@@ -415,7 +424,7 @@ function Cup({ config, shapeKey, labelTexture }) {
             <torusGeometry args={[0.89, 0.02, 10, 72]} />
             <meshPhysicalMaterial
               color="#ffffff"
-              transmission={1}
+              transparent opacity={0.28} depthWrite={false}
               ior={1.5}
               thickness={0.6}
               roughness={0.03}
@@ -427,7 +436,7 @@ function Cup({ config, shapeKey, labelTexture }) {
             <torusGeometry args={[0.885, 0.018, 10, 72]} />
             <meshPhysicalMaterial
               color="#ffffff"
-              transmission={1}
+              transparent opacity={0.28} depthWrite={false}
               ior={1.5}
               thickness={0.6}
               roughness={0.03}
@@ -506,7 +515,8 @@ function LiquidFill({ config, palette, active, category = 'milkshake', layers })
   return (
     <group ref={group} scale={[1, 0.0001, 1]}>
       <mesh>
-        <latheGeometry args={[profile, 64]} />
+        {/* Put the UV seam at the rear of the glass. */}
+        <latheGeometry args={[profile, 64, Math.PI]} />
         <shaderMaterial
           vertexShader={LIQUID_VERTEX}
           fragmentShader={LIQUID_FRAGMENT}
@@ -568,7 +578,7 @@ function Bubbles({ active, innerBase, liquidTop, topRadius, category }) {
       {seeds.map((seed, index) => (
         <mesh key={index} ref={(element) => (refs.current[index] = element)}>
           <sphereGeometry args={[1, 8, 8]} />
-          <meshPhysicalMaterial color="#fff8ea" transparent opacity={0.6} depthWrite={false} clearcoat={1} clearcoatRoughness={0.1} transmission={0.9} thickness={0.5} ior={1.33} />
+          <meshPhysicalMaterial color="#fff8ea" transparent opacity={0.6} depthWrite={false} clearcoat={1} clearcoatRoughness={0.1}  thickness={0.5} ior={1.33} />
         </mesh>
       ))}
     </group>
@@ -1012,7 +1022,8 @@ function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 
           scale={7.5}
           blur={2.5}
           far={3.6}
-          resolution={512}
+          resolution={256}
+          frames={2}
           color="#3a2416"
         />
 
@@ -1064,7 +1075,7 @@ function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 
           dropped={flavorChosen && flavor === 'matcha'}
           insidePos={[0, BASE_Y + config.innerBase + 0.14, 0]}
           insideScale={0.82}
-          hide={flavorChosen ? flavor !== 'matcha' : hideUnselected}
+          hide={flavorChosen ? flavor !== 'matcha' : hideUnselected || Boolean(category)}
           phase={0.2}
           speed={0.9}
         >
@@ -1076,7 +1087,7 @@ function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 
           dropped={flavorChosen}
           insidePos={[-0.1 * xf, BASE_Y + config.liquidTop - 0.12, 0.16 * xf]}
           insideScale={0.6}
-          hide={flavorChosen ? false : hideUnselected}
+          hide={flavorChosen ? false : hideUnselected || Boolean(category)}
           phase={1.7}
           speed={1.05}
         >
@@ -1088,7 +1099,7 @@ function Scene({ variant, shape, recipe, layered, scrollY = 0, scrollProgress = 
           dropped={flavorChosen}
           insidePos={[0, BASE_Y + config.innerBase + 0.08, 0]}
           insideScaleVec={[1.9, 0.42, 1.9]}
-          hide={flavorChosen ? false : hideUnselected}
+          hide={flavorChosen ? false : hideUnselected || Boolean(category)}
           phase={2.6}
           speed={0.95}
         >
@@ -1200,7 +1211,7 @@ export default function DrinkScene({
         }
       >
         <Canvas
-          dpr={[1, 2]}
+          dpr={[1, 1.35]}
           camera={{ position: [0, 0.5, 8.6], fov: 35, near: 0.1, far: 60 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
           style={{ background: 'transparent' }}

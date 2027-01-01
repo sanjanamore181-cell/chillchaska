@@ -325,7 +325,7 @@ export function IceCube(props) {
         metalness={0.01}
         clearcoat={1}
         clearcoatRoughness={0.03}
-        transmission={0.95}
+        transparent opacity={0.48} depthWrite={false}
         thickness={1.2}
         ior={1.31}
         envMapIntensity={1.5}

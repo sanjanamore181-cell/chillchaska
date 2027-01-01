@@ -7,7 +7,7 @@ import GlowButton from './ui/GlowButton.jsx';
 const MESSAGES = [
   {
     lang: 'English',
-    text: 'You make our counter feel like home. Here is 10% off — come back soon.',
+    text: 'Thanks for stopping by. Enjoy 10% off your next order.',
   },
   {
     lang: 'English',
@@ -19,7 +19,7 @@ const MESSAGES = [
   },
   {
     lang: 'हिन्दी',
-    text: 'इस ठंडक में थोड़ी मिठास हमारी तरफ़ से — अगली बार 10% कम।',
+    text: 'आपके अगले ऑर्डर पर 10% की छूट।',
   },
   {
     lang: 'मराठी',
@@ -27,7 +27,7 @@ const MESSAGES = [
   },
   {
     lang: 'मराठी',
-    text: 'थोडीशी गोडाई आमच्याकडून — पुढील ऑर्डरवर 10% सूट.',
+    text: 'तुमच्या पुढील ऑर्डरवर 10% सूट.',
   },
 ];
 
@@ -393,7 +393,7 @@ export default function ScratchCard({
             </button>
 
             <div className="relative">
-              <p className="eyebrow eyebrow-line text-berry">Scratch &amp; sip</p>
+              <p className="eyebrow text-berry">Scratch &amp; sip</p>
               <h2
                 id="scratch-title"
                 className="mt-3 font-serif text-[2rem] leading-[0.95] tracking-[-0.02em] text-espresso sm:text-[2.3rem]"
@@ -422,7 +422,7 @@ export default function ScratchCard({
                     {message.text}
                   </p>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <span className="rounded-full border border-dashed border-cream/45 bg-espresso/25 px-4 py-1 font-serif text-2xl tracking-[0.08em] text-cream">
+                    <span className="rounded-full border border-cream/45 bg-espresso/25 px-4 py-1 font-serif text-2xl tracking-[0.08em] text-cream">
                       {discountCode}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-cream/80">
